@@ -1,36 +1,20 @@
-# Agent Regression Pilot
+# Agent Regression Pilot — An AI update can quietly break a working workflow
 
-Decides whether changing an agent's model or instructions breaks a business workflow — before deploy.
+### 1. The problem, in one sentence
+A team changes an AI agent's model or instructions and has no repeatable way to tell whether a business task that used to work now fails.
 
-## Run
-    python runner.py --pack pack.json --out out --fail-on-regression
+### 2. What I built
+A small test runner compares an existing agent configuration with a proposed replacement.
+It runs the same cases repeatedly, checks expected results and flags uncertain outcomes for people to review.
+It can stop an automated release check when the new version fails a case the old version passed.
 
-Exit code 1 when a case that passed on the baseline fails on the candidate.
+### 3. What works today
+**Working evaluation prototype—not a validated customer deployment.** The Python runner produces execution logs and reviewable JSON/Markdown reports. It distinguishes **PASS, FAIL and UNCERTAIN**; an example CI workflow can fail on regression. The included cases and sample agents are illustrative, not evidence of production accuracy. [Runner details and example commands](docs/TECHNICAL_README.md).
 
-## Pack format
-    {
-      "workflow": "name",
-      "runs": 3,
-      "timeout_s": 60,
-      "configs": [
-        {"id":"baseline","name":"...","identifier":"model+instruction hash","cmd":["..."]},
-        {"id":"candidate","name":"...","identifier":"...","cmd":["..."]}
-      ],
-      "cases": [{"id":"C01","input":{...},"expect":{"type":"exact","json":{...}}}]
-    }
+### 4. What I learned
+A good-looking AI answer is not a release decision. When repeated runs disagree, treating the result as **uncertain** is more informative than forcing a pass/fail score. This experiment demonstrates a test-and-review mechanism; it does not yet show that a particular customer's workflow became more reliable.
 
-## Expectation kinds
-| type | meaning | verdict source |
-|---|---|---|
-| `exact` | whole JSON must equal | deterministic |
-| `fields` | named fields must equal | deterministic |
-| `human` | subjective | always UNCERTAIN, queued for review |
+### 5. Who this matters to—and what comes next
+**CTO / AI product team:** a starting point for deciding whether an agent change is safe to ship. **Recruiter:** evidence of practical evaluation design and release discipline. **Potential customer:** a prototype that can be adapted to their real tasks.
 
-## Result aggregation
-3/3 PASS → PASS · 0/3 PASS → FAIL · anything else → UNCERTAIN (mixed runs are not trustworthy).
-
-## Artifacts
-`out/results.jsonl` (every execution) · `out/report.json` · `out/report.md`
-
-## Status
-`pack.example.json` and `agents/*.py` are **illustrative data**, not a customer workflow.
+**Next step:** run it against a real customer's critical workflow, establish baseline failure rates and measure whether the gate catches consequential regressions.
