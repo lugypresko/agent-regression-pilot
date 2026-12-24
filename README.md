@@ -1,53 +1,20 @@
-# Agent Regression Pilot
+# Agent Regression Pilot — An AI update can quietly break a working workflow
 
-### A release gate for AI agents — because a better model is not necessarily a better workflow.
+### 1. The problem, in one sentence
+A team changes an AI agent's model or instructions and has no repeatable way to tell whether a business task that used to work now fails.
 
-When you change an agent's model, prompt, or tools, what happens to the business outcomes it is supposed to preserve? Agent Regression Pilot offers a small, inspectable answer: run the same workflow pack against a **baseline** and a **candidate**, classify the outputs, and fail the release gate when a previously passing case regresses.
+### 2. What I built
+A small test runner compares an existing agent configuration with a proposed replacement.
+It runs the same cases repeatedly, checks expected results and flags uncertain outcomes for people to review.
+It can stop an automated release check when the new version fails a case the old version passed.
 
-**What it is**
+### 3. What works today
+**Working evaluation prototype—not a validated customer deployment.** The Python runner produces execution logs and reviewable JSON/Markdown reports. It distinguishes **PASS, FAIL and UNCERTAIN**; an example CI workflow can fail on regression. The included cases and sample agents are illustrative, not evidence of production accuracy. [Runner details and example commands](docs/TECHNICAL_README.md).
 
-A Python command-line evaluation runner built to make agent changes reviewable rather than relying on demo impressions.
+### 4. What I learned
+A good-looking AI answer is not a release decision. When repeated runs disagree, treating the result as **uncertain** is more informative than forcing a pass/fail score. This experiment demonstrates a test-and-review mechanism; it does not yet show that a particular customer's workflow became more reliable.
 
-- **Compare configurations:** identify baseline and candidate by model/instruction identifiers.
-- **Deterministic checks:** exact JSON and selected-field expectations.
-- **Handle ambiguity explicitly:** subjective or mixed outcomes remain `UNCERTAIN`, not silently labeled success.
-- **Repeat runs:** default example uses three executions per case.
-- **Produce review artifacts:** JSONL execution log, structured JSON, and Markdown summary.
-- **Block regression in CI:** opt-in nonzero exit when baseline-passing cases fail on the candidate.
+### 5. Who this matters to—and what comes next
+**CTO / AI product team:** a starting point for deciding whether an agent change is safe to ship. **Recruiter:** evidence of practical evaluation design and release discipline. **Potential customer:** a prototype that can be adapted to their real tasks.
 
-## Try the runner
-
-```bash
-python runner.py --pack pack.json --out out --fail-on-regression
-```
-
-**Decision rule:** 3/3 passes = PASS; 0/3 = FAIL; any mixed set = UNCERTAIN. Human-judged expectations are always marked UNCERTAIN for review. A baseline PASS followed by a candidate FAIL triggers a regression.
-
-## Evaluation pack
-
-```json
-{
-  "workflow": "name",
-  "runs": 3,
-  "timeout_s": 60,
-  "configs": [
-    {"id": "baseline", "name": "Baseline", "identifier": "model+instruction-hash", "cmd": ["..."]},
-    {"id": "candidate", "name": "Candidate", "identifier": "new-model+instruction-hash", "cmd": ["..."]}
-  ],
-  "cases": [
-    {"id": "C01", "input": {}, "expect": {"type": "exact", "json": {}}}
-  ]
-}
-```
-
-Expectation kinds: `exact` (whole JSON), `fields` (named fields), `human` (review required).
-
-## Outputs and CI
-
-The runner writes `out/results.jsonl`, `out/report.json`, and `out/report.md`. An example CI workflow is available at [ci/agent-regression.yml](ci/agent-regression.yml).
-
-## What this proves — and what it doesn't
-
-This repository demonstrates a functioning **evaluation pattern and implementation** for repeatable comparisons. The supplied `pack.example.json` and `agents/*.py` are **illustrative**, not a validated production customer workflow. There is no claim of production coverage, external adoption, or improved business KPIs without independent evidence.
-
-**Why it matters:** trusted automation requires a repeatable decision about whether to ship a change, not just a good-looking AI response.
+**Next step:** run it against a real customer's critical workflow, establish baseline failure rates and measure whether the gate catches consequential regressions.
