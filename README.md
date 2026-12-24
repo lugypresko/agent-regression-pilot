@@ -1,36 +1,53 @@
 # Agent Regression Pilot
 
-Decides whether changing an agent's model or instructions breaks a business workflow — before deploy.
+### A release gate for AI agents — because a better model is not necessarily a better workflow.
 
-## Run
-    python runner.py --pack pack.json --out out --fail-on-regression
+When you change an agent's model, prompt, or tools, what happens to the business outcomes it is supposed to preserve? Agent Regression Pilot offers a small, inspectable answer: run the same workflow pack against a **baseline** and a **candidate**, classify the outputs, and fail the release gate when a previously passing case regresses.
 
-Exit code 1 when a case that passed on the baseline fails on the candidate.
+**What it is**
 
-## Pack format
-    {
-      "workflow": "name",
-      "runs": 3,
-      "timeout_s": 60,
-      "configs": [
-        {"id":"baseline","name":"...","identifier":"model+instruction hash","cmd":["..."]},
-        {"id":"candidate","name":"...","identifier":"...","cmd":["..."]}
-      ],
-      "cases": [{"id":"C01","input":{...},"expect":{"type":"exact","json":{...}}}]
-    }
+A Python command-line evaluation runner built to make agent changes reviewable rather than relying on demo impressions.
 
-## Expectation kinds
-| type | meaning | verdict source |
-|---|---|---|
-| `exact` | whole JSON must equal | deterministic |
-| `fields` | named fields must equal | deterministic |
-| `human` | subjective | always UNCERTAIN, queued for review |
+- **Compare configurations:** identify baseline and candidate by model/instruction identifiers.
+- **Deterministic checks:** exact JSON and selected-field expectations.
+- **Handle ambiguity explicitly:** subjective or mixed outcomes remain `UNCERTAIN`, not silently labeled success.
+- **Repeat runs:** default example uses three executions per case.
+- **Produce review artifacts:** JSONL execution log, structured JSON, and Markdown summary.
+- **Block regression in CI:** opt-in nonzero exit when baseline-passing cases fail on the candidate.
 
-## Result aggregation
-3/3 PASS → PASS · 0/3 PASS → FAIL · anything else → UNCERTAIN (mixed runs are not trustworthy).
+## Try the runner
 
-## Artifacts
-`out/results.jsonl` (every execution) · `out/report.json` · `out/report.md`
+```bash
+python runner.py --pack pack.json --out out --fail-on-regression
+```
 
-## Status
-`pack.example.json` and `agents/*.py` are **illustrative data**, not a customer workflow.
+**Decision rule:** 3/3 passes = PASS; 0/3 = FAIL; any mixed set = UNCERTAIN. Human-judged expectations are always marked UNCERTAIN for review. A baseline PASS followed by a candidate FAIL triggers a regression.
+
+## Evaluation pack
+
+```json
+{
+  "workflow": "name",
+  "runs": 3,
+  "timeout_s": 60,
+  "configs": [
+    {"id": "baseline", "name": "Baseline", "identifier": "model+instruction-hash", "cmd": ["..."]},
+    {"id": "candidate", "name": "Candidate", "identifier": "new-model+instruction-hash", "cmd": ["..."]}
+  ],
+  "cases": [
+    {"id": "C01", "input": {}, "expect": {"type": "exact", "json": {}}}
+  ]
+}
+```
+
+Expectation kinds: `exact` (whole JSON), `fields` (named fields), `human` (review required).
+
+## Outputs and CI
+
+The runner writes `out/results.jsonl`, `out/report.json`, and `out/report.md`. An example CI workflow is available at [ci/agent-regression.yml](ci/agent-regression.yml).
+
+## What this proves — and what it doesn't
+
+This repository demonstrates a functioning **evaluation pattern and implementation** for repeatable comparisons. The supplied `pack.example.json` and `agents/*.py` are **illustrative**, not a validated production customer workflow. There is no claim of production coverage, external adoption, or improved business KPIs without independent evidence.
+
+**Why it matters:** trusted automation requires a repeatable decision about whether to ship a change, not just a good-looking AI response.
