@@ -18,3 +18,5 @@ A good-looking AI answer is not a release decision. When repeated runs disagree,
 **CTO / AI product team:** a starting point for deciding whether an agent change is safe to ship. **Recruiter:** evidence of practical evaluation design and release discipline. **Potential customer:** a prototype that can be adapted to their real tasks.
 
 **Next step:** run it against a real customer's critical workflow, establish baseline failure rates and measure whether the gate catches consequential regressions.
+
+**Related reading:** [Your best engineer just became an AI babysitter](https://itayfoyerstein.com/fast-code-slow-org/04) — practical questions about review effort and when senior engineering judgment is needed.
